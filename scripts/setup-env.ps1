@@ -124,8 +124,7 @@ kubectl patch deployment ingress-nginx-controller -n ingress-nginx --type=merge 
 if ($LASTEXITCODE -ne 0) { throw 'Failed to pin the ingress controller to the ingress-ready node.' }
 
 Write-Host '==> Waiting for the ingress controller to become ready...'
-kubectl wait --namespace ingress-nginx --for=condition=ready pod `
-    --selector=app.kubernetes.io/component=controller --timeout=180s
+kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s
 if ($LASTEXITCODE -ne 0) { throw 'The ingress controller did not become ready.' }
 
 Write-Host '==> Installing metrics-server...'

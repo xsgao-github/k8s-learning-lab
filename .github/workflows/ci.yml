@@ -78,8 +78,7 @@ jobs:
           kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
           kubectl patch deployment ingress-nginx-controller -n ingress-nginx --type=merge \
             -p '{"spec":{"template":{"spec":{"nodeSelector":{"ingress-ready":"true"}}}}}'
-          kubectl wait --namespace ingress-nginx --for=condition=ready pod \
-            --selector=app.kubernetes.io/component=controller --timeout=180s
+          kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s
 
       - name: Load images into the cluster
         run: |

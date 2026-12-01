@@ -135,7 +135,47 @@ Reverting the commit and promoting it again restores `2`.
 
 Delete a template (for example `infra/helm/coffee-platform/templates/pdb.yaml`), commit and push to `main`. Argo `prune` removes the PDB from `coffee-dev`. Restore the file, commit and push, and the PDB returns.
 
-## 6. Verification
+## 6. Local development without GitOps
+
+Argo only deploys committed code, and it owns `coffee-dev` and `k8s-lab`: a manual `helm upgrade` or `kubectl edit` there is drift and will be reverted. For uncommitted work, deploy the same chart into a **scratch namespace** with Helm. Argo does not manage that namespace, so nothing fights back.
+
+```powershell
+# 1. Build only the service you changed, with a throwaway tag.
+#    The multi-stage Dockerfile compiles the module itself.
+docker build -f order-service/Dockerfile -t order-service:dev-local .
+kind load docker-image order-service:dev-local --name k8s-lab
+
+# 2. Create a scratch environment and deploy the chart into it.
+kubectl create namespace scratch --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic postgres-credentials -n scratch `
+  --from-literal=POSTGRES_DB=coffee `
+  --from-literal=POSTGRES_USER=coffee `
+  --from-literal=POSTGRES_PASSWORD=coffee-local-password `
+  --dry-run=client -o yaml | kubectl apply -f -
+
+helm upgrade --install scratch infra/helm/coffee-platform -n scratch `
+  -f infra/gitops/envs/dev/values.yaml `
+  --set ingress.host=scratch.coffee.local `
+  --set orderService.image.tag=dev-local
+kubectl rollout status deployment/order-service -n scratch --timeout=300s
+
+# 3. Run the end-to-end smoke test against it.
+$env:HOST_HEADER='scratch.coffee.local'; bash scripts/smoke-test.sh
+Remove-Item Env:HOST_HEADER
+
+# 4. Clean up (deletes the scratch PVCs and Secret too).
+helm uninstall scratch -n scratch
+kubectl delete namespace scratch
+```
+
+Notes:
+
+- Use a **new image tag for every build**. Rebuilding the same tag and redeploying does not change the Pod template, so no rollout happens.
+- Only the changed service needs rebuilding and `kind load`; the other images come from the node cache.
+- The dev values file is reused for its smaller footprint; the `scratch.coffee.local` host keeps this Ingress separate from both environments.
+- This is a convenience loop. The authoritative end-to-end check is still CI's ephemeral kind cluster (Module 7), and deployments to `coffee-dev`/`k8s-lab` still go through Git.
+
+## 7. Verification
 
 ```powershell
 kubectl -n argocd get applications
@@ -152,7 +192,7 @@ For the browser, add `127.0.0.1 dev.coffee.local` to the hosts file (or use the 
 
 `$env:HOST_HEADER` persists for the PowerShell session; run `Remove-Item Env:HOST_HEADER` before checking production directly again.
 
-## 7. Consequences
+## 8. Consequences
 
 - **One owner.** `helm upgrade` and manual `kubectl` changes to managed objects are drift; Argo reverts them. Use Git for changes.
 - **Image tags live in Git.** Argo renders committed values; it never runs `--set`. This lab uses the locally loaded `0.1.0` images. A real pipeline pushes SHA-tagged images to a registry and promotes that tag through the environment values files.
