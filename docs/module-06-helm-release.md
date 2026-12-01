@@ -68,7 +68,7 @@ The chart does **not** create `postgres-credentials`. Credentials never enter `v
 
 ## 4. Install
 
-Requires Helm 4 on `PATH` (`winget install Helm.Helm` on Windows).
+Requires Helm 4 on `PATH`. `scripts/setup-env.ps1` installs it with winget if it is missing, and CI installs it with `azure/setup-helm`.
 
 The raw manifests must not coexist with the chart: both define objects with the same names, and Helm refuses to adopt objects it does not own. Switch the namespace over once, keeping the namespace, the credentials Secret and the persistent volumes:
 

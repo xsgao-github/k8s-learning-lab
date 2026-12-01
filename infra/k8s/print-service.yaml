@@ -24,7 +24,7 @@ spec:
           command:
             - sh
             - -c
-            - until nc -w 2 kafka 9092 </dev/null; do echo waiting for kafka; sleep 2; done
+            - until timeout 5 nc -w 2 kafka 9092 </dev/null; do echo waiting for kafka; sleep 2; done
       containers:
         - name: print-service
           image: print-service:0.1.0

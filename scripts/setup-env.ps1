@@ -1,12 +1,12 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bootstraps the k8s-lab kind cluster and the ingress-nginx controller on Windows.
+    Bootstraps the local k8s-lab environment on Windows.
 
 .DESCRIPTION
-    Verifies Docker Desktop (Linux engine), installs kind with winget if needed,
-    creates the cluster from infra/kind-config.yaml, installs ingress-nginx, and
-    waits for the controller to become ready.
+    Verifies Docker Desktop (Linux engine), installs kind and Helm with winget
+    if needed, creates the cluster from infra/kind-config.yaml, installs
+    ingress-nginx and metrics-server, and waits for them to become ready.
 
 .PARAMETER ClusterName
     kind cluster name. Defaults to k8s-lab.
@@ -15,10 +15,10 @@
     Delete an existing cluster with the same name before creating it again.
 
 .EXAMPLE
-    .\scripts\bootstrap-kind.ps1
+    .\scripts\setup-env.ps1
 
 .EXAMPLE
-    .\scripts\bootstrap-kind.ps1 -Recreate
+    .\scripts\setup-env.ps1 -Recreate
 #>
 [CmdletBinding()]
 param(
@@ -79,6 +79,20 @@ if (-not (Test-CommandExists 'kubectl')) {
 }
 if (-not (Test-CommandExists 'kubectl')) {
     throw 'kubectl was not found. Install it or add Docker Desktop''s bin directory to PATH.'
+}
+
+if (-not (Test-CommandExists 'helm')) {
+    if (-not (Test-CommandExists 'winget')) {
+        throw 'helm is missing and winget is unavailable. Install Helm manually: https://helm.sh/docs/intro/install/'
+    }
+    Write-Host '==> Installing Helm with winget...'
+    winget install --id Helm.Helm --exact --source winget --silent `
+        --accept-source-agreements --accept-package-agreements | Out-Null
+    $wingetExit = $LASTEXITCODE
+    Update-SessionPath
+    if (-not (Test-CommandExists 'helm')) {
+        throw "helm was not installed or is not on PATH (winget exit $wingetExit). Open a new terminal or install Helm manually."
+    }
 }
 
 $clusters = @(kind get clusters 2>$null)
@@ -146,4 +160,4 @@ kubectl get nodes
 kubectl get pods -n ingress-nginx
 
 Write-Host ""
-Write-Host "Module 0 bootstrap complete. kubectl context: kind-$ClusterName"
+Write-Host "Environment setup complete. kubectl context: kind-$ClusterName"

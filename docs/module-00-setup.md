@@ -24,13 +24,13 @@ mvn -version
 From the repository root:
 
 ```powershell
-.\scripts\bootstrap-kind.ps1
+.\scripts\setup-env.ps1
 ```
 
 The script verifies Docker, installs `kind` with winget if missing, creates or reuses `k8s-lab` from `infra/kind-config.yaml`, installs and pins ingress-nginx, then prints node and pod status. To rebuild from scratch:
 
 ```powershell
-.\scripts\bootstrap-kind.ps1 -Recreate
+.\scripts\setup-env.ps1 -Recreate
 ```
 
 ### Verify
@@ -125,7 +125,7 @@ The containers use restart policy `on-failure`, so restarting Docker Desktop doe
   ```powershell
   Get-NetTCPConnection -State Listen -LocalPort 80,443 |
     Select-Object LocalAddress, LocalPort, OwningProcess
-  .\scripts\bootstrap-kind.ps1 -Recreate
+  .\scripts\setup-env.ps1 -Recreate
   ```
 
 - **Ingress controller does not become Ready.** Check its scheduling and logs; it must land on the `ingress-ready=true` worker:

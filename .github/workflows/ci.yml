@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CLUSTER_NAME: k8s-lab
+  NAMESPACE: k8s-lab
+  RELEASE: coffee-platform
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  ci:
+    name: Build, deploy and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Run tests
+        run: mvn -q verify
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+
+      - name: Lint and render the chart
+        run: |
+          helm lint infra/helm/coffee-platform
+          helm template "$RELEASE" infra/helm/coffee-platform --namespace "$NAMESPACE" > /tmp/rendered.yaml
+
+      - name: Build images
+        run: |
+          docker build -f order-service/Dockerfile -t "order-service:$IMAGE_TAG" .
+          docker build -f payment-service/Dockerfile -t "payment-service:$IMAGE_TAG" .
+          docker build -f print-service/Dockerfile -t "print-service:$IMAGE_TAG" .
+          docker build -f frontend-web/Dockerfile -t "frontend-web:$IMAGE_TAG" .
+
+      - name: Create the kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          config: infra/kind-config.yaml
+          version: v0.33.0
+          kubectl_version: v1.37.1
+
+      # Client-side dry-run still needs API discovery, so it runs once the
+      # cluster exists. Nothing is applied: the release is deployed with Helm only.
+      - name: Validate the raw manifests
+        run: kubectl apply --dry-run=client -f infra/k8s/
+
+      - name: Install ingress-nginx
+        run: |
+          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+          kubectl patch deployment ingress-nginx-controller -n ingress-nginx --type=merge \
+            -p '{"spec":{"template":{"spec":{"nodeSelector":{"ingress-ready":"true"}}}}}'
+          kubectl wait --namespace ingress-nginx --for=condition=ready pod \
+            --selector=app.kubernetes.io/component=controller --timeout=180s
+
+      - name: Load images into the cluster
+        run: |
+          kind load docker-image \
+            "order-service:$IMAGE_TAG" \
+            "payment-service:$IMAGE_TAG" \
+            "print-service:$IMAGE_TAG" \
+            "frontend-web:$IMAGE_TAG" \
+            --name "$CLUSTER_NAME"
+
+      - name: Create the namespace and PostgreSQL credentials
+        run: |
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret generic postgres-credentials -n "$NAMESPACE" \
+            --from-literal=POSTGRES_DB=coffee \
+            --from-literal=POSTGRES_USER=coffee \
+            --from-literal=POSTGRES_PASSWORD=coffee-local-password \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy the release
+        run: |
+          helm upgrade --install "$RELEASE" infra/helm/coffee-platform \
+            --namespace "$NAMESPACE" --create-namespace \
+            --set-string orderService.image.tag="$IMAGE_TAG" \
+            --set-string paymentService.image.tag="$IMAGE_TAG" \
+            --set-string printService.image.tag="$IMAGE_TAG" \
+            --set-string frontend.image.tag="$IMAGE_TAG"
+
+      - name: Wait for rollouts
+        run: |
+          kubectl rollout status statefulset/postgres -n "$NAMESPACE" --timeout=300s
+          kubectl rollout status statefulset/kafka -n "$NAMESPACE" --timeout=300s
+          kubectl rollout status deployment/order-service -n "$NAMESPACE" --timeout=300s
+          kubectl rollout status deployment/payment-service -n "$NAMESPACE" --timeout=300s
+          kubectl rollout status deployment/print-service -n "$NAMESPACE" --timeout=300s
+          kubectl rollout status deployment/frontend-web -n "$NAMESPACE" --timeout=300s
+
+      - name: Verify the deployed image tags
+        run: |
+          for component in order-service payment-service print-service frontend-web; do
+            image=$(kubectl get deployment "$component" -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}')
+            echo "$component -> $image"
+            case "$image" in
+              *":$IMAGE_TAG") ;;
+              *) echo "expected tag $IMAGE_TAG, got $image"; exit 1 ;;
+            esac
+          done
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh
+
+      - name: Dump cluster state
+        if: failure()
+        run: |
+          kubectl get pods -n "$NAMESPACE" -o wide || true
+          kubectl describe pods -n "$NAMESPACE" || true
+          kubectl get events -n "$NAMESPACE" --sort-by=.lastTimestamp || true
+          kubectl logs -n "$NAMESPACE" -l app.kubernetes.io/part-of=coffee-platform \
+            --all-containers --prefix --tail=200 || true
+          kubectl get pods -n ingress-nginx -o wide || true
+          kubectl logs -n ingress-nginx -l app.kubernetes.io/component=controller --tail=100 || true

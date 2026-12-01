@@ -113,7 +113,7 @@ try {
     }
     $clusters = & kind get clusters 2>$null
     if ($clusters -notcontains $ClusterName) {
-        throw "kind cluster '$ClusterName' is not running. Run scripts/bootstrap-kind.ps1 first."
+        throw "kind cluster '$ClusterName' is not running. Run scripts/setup-env.ps1 first."
     }
     Write-Pass 'docker, kind and kubectl available; cluster running'
 

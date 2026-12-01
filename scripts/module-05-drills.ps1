@@ -82,7 +82,7 @@ try {
         'get', 'apiservice', 'v1beta1.metrics.k8s.io',
         '-o', 'jsonpath={.status.conditions[?(@.type=="Available")].status}')) -join ''
     if ($available -ne 'True') {
-        throw 'The metrics API is not available. Run scripts/bootstrap-kind.ps1 first.'
+        throw 'The metrics API is not available. Run scripts/setup-env.ps1 first.'
     }
     Write-Host '   metrics-server: available'
 

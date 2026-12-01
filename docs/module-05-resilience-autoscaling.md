@@ -13,7 +13,7 @@ Add metrics-server, an HPA and a PodDisruptionBudget to the running platform, an
 | `PodDisruptionBudget order-service` | `minAvailable: 1`, so a voluntary disruption cannot take the service down |
 | `order-service` `preStop` + 30 s grace | Lets in-flight requests finish before the process exits |
 
-`scripts/bootstrap-kind.ps1` now installs metrics-server (pinned to v0.9.1) with `--kubelet-insecure-tls`, waits for the API, and prints `kubectl top nodes`. The install is idempotent, so re-running the bootstrap on an existing cluster is safe.
+`scripts/setup-env.ps1` now installs metrics-server (pinned to v0.9.1) with `--kubelet-insecure-tls`, waits for the API, and prints `kubectl top nodes`. The install is idempotent, so re-running the bootstrap on an existing cluster is safe.
 
 ## 2. Autoscaling
 

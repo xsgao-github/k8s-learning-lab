@@ -76,7 +76,7 @@ The two worker nodes (`k8s-lab-worker`, `k8s-lab-worker2`) run the application w
 - Java 17+ and Maven 3.9+
 - `kubectl` (bundled with Docker Desktop)
 - `kind` (installed by the bootstrap script if missing)
-- `helm` 4 (needed from Module 6 onward; `winget install Helm.Helm`)
+- `helm` 4 (installed by the bootstrap script if missing; needed from Module 6 onward)
 
 The setup script is PowerShell only; no Python environment is needed.
 
@@ -86,7 +86,7 @@ These commands assume Modules 1–4 are complete.
 
 1. **Bootstrap the cluster & install NGINX Ingress:**
    ```powershell
-   .\scripts\bootstrap-kind.ps1
+   .\scripts\setup-env.ps1
    ```
    The script installs `kind` if needed, creates `k8s-lab`, installs ingress-nginx, and waits for the controller to become ready. Manual equivalent:
    ```bash
@@ -145,7 +145,7 @@ The node containers use restart policy `on-failure`, so restarting Docker Deskto
 Reset to a clean cluster (this deletes all pods and persistent data):
 
 ```powershell
-.\scripts\bootstrap-kind.ps1 -Recreate
+.\scripts\setup-env.ps1 -Recreate
 ```
 
 To remove the cluster entirely: `kind delete cluster --name k8s-lab`.
@@ -161,5 +161,5 @@ This project is organized as a series of modules. Module 0 sets up the cluster; 
 - [x] **Module 4**: Ingress & React Frontend → [docs/module-04-frontend.md](docs/module-04-frontend.md)
 - [x] **Module 5**: Resilience & Autoscaling → [docs/module-05-resilience-autoscaling.md](docs/module-05-resilience-autoscaling.md)
 - [x] **Module 6**: Helm Packaging & Release Lifecycle → [docs/module-06-helm-release.md](docs/module-06-helm-release.md)
-- [ ] **Module 7**: CI Pipeline (GitHub Actions) → [PLAN.md](PLAN.md#module-7)
+- [x] **Module 7**: CI Pipeline (GitHub Actions) → [docs/module-07-ci-pipeline.md](docs/module-07-ci-pipeline.md)
 - [ ] **Module 8**: GitOps with Argo CD → [PLAN.md](PLAN.md#module-8)
