@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: order-service
+  labels:
+    app.kubernetes.io/name: order-service
+    {{- include "coffee-platform.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.orderService.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: order-service

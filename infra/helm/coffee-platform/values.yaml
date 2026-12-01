@@ -1,0 +1,128 @@
+# Default values for the coffee-platform chart.
+#
+# Resource names are fixed (not release-prefixed) because the services address
+# each other by DNS name (postgres, kafka). Install one release per namespace.
+#
+# The chart does not create the PostgreSQL credentials Secret. Create it with
+# kubectl first; see docs/module-06-helm-release.md.
+
+partOf: coffee-platform
+
+# Rendered into the app-config ConfigMap and consumed by the Java services.
+config:
+  dbUrl: jdbc:postgresql://postgres:5432/coffee
+  kafkaBootstrapServers: kafka:9092
+
+# The data plane runs as single-node StatefulSets; its replica count is fixed
+# in the templates because multi-node PostgreSQL/Kafka needs additional config.
+postgres:
+  image: postgres:16-alpine
+  imagePullPolicy: IfNotPresent
+  # Secret that must already exist in the release namespace. It supplies
+  # POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD.
+  existingSecret: postgres-credentials
+  # volumeClaimTemplates are immutable: changing the size on an existing
+  # release requires deleting the StatefulSet and PVC (losing the data).
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+kafka:
+  image: apache/kafka:3.9.0
+  imagePullPolicy: IfNotPresent
+  # Kafka listens on 9092; the single-node listener config in templates/kafka.yaml
+  # is fixed. volumeClaimTemplates changes have the same restriction as postgres.
+  storage: 1Gi
+  heapOpts: "-Xms256m -Xmx512m"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+orderService:
+  image:
+    repository: order-service
+    tag: 0.1.0
+  imagePullPolicy: IfNotPresent
+  # The HPA owns the replica count; autoscaling.minReplicas is the floor.
+  port: 8081
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    minAvailable: 1
+
+paymentService:
+  image:
+    repository: payment-service
+    tag: 0.1.0
+  imagePullPolicy: IfNotPresent
+  replicas: 1
+  port: 8082
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+printService:
+  image:
+    repository: print-service
+    tag: 0.1.0
+  imagePullPolicy: IfNotPresent
+  replicas: 1
+  port: 8083
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+frontend:
+  image:
+    repository: frontend-web
+    tag: 0.1.0
+  imagePullPolicy: IfNotPresent
+  replicas: 2
+  # Must match the listen port in frontend-web/nginx.conf.
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+ingress:
+  className: nginx
+  # An empty host matches any hostname, like the reference manifests.
+  host: ""
+  # Backend ports follow orderService.port and frontend.port.
+  paths:
+    - path: /api
+      pathType: Prefix
+      service: order-service
+    - path: /
+      pathType: Prefix
+      service: frontend-web

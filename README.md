@@ -65,7 +65,7 @@ The two worker nodes (`k8s-lab-worker`, `k8s-lab-worker2`) run the application w
 * **Framework:** Spring Boot 3.3+, Spring Web, Spring Data JPA, Spring Kafka, Spring Boot Actuator
 * **Messaging & Storage:** Apache Kafka (KRaft, no ZooKeeper), PostgreSQL 16
 * **Container & Orchestration:** Docker Desktop (Linux engine), `kind` (1 control-plane + 2 worker nodes), NGINX Ingress Controller, `kubectl`
-* **Packaging & CI:** Helm 3, GitHub Actions
+* **Packaging & CI:** Helm 4, GitHub Actions
 * **GitOps:** Argo CD
 
 ## 🚀 Quick Start (Local Kubernetes)
@@ -76,6 +76,7 @@ The two worker nodes (`k8s-lab-worker`, `k8s-lab-worker2`) run the application w
 - Java 17+ and Maven 3.9+
 - `kubectl` (bundled with Docker Desktop)
 - `kind` (installed by the bootstrap script if missing)
+- `helm` 4 (needed from Module 6 onward; `winget install Helm.Helm`)
 
 The setup script is PowerShell only; no Python environment is needed.
 
@@ -159,6 +160,6 @@ This project is organized as a series of modules. Module 0 sets up the cluster; 
 - [x] **Module 3**: Kafka, Payment & Print Service → [docs/module-03-payment-print-service.md](docs/module-03-payment-print-service.md)
 - [x] **Module 4**: Ingress & React Frontend → [docs/module-04-frontend.md](docs/module-04-frontend.md)
 - [x] **Module 5**: Resilience & Autoscaling → [docs/module-05-resilience-autoscaling.md](docs/module-05-resilience-autoscaling.md)
-- [ ] **Module 6**: Helm Packaging & Release Lifecycle → [PLAN.md](PLAN.md#module-6)
+- [x] **Module 6**: Helm Packaging & Release Lifecycle → [docs/module-06-helm-release.md](docs/module-06-helm-release.md)
 - [ ] **Module 7**: CI Pipeline (GitHub Actions) → [PLAN.md](PLAN.md#module-7)
 - [ ] **Module 8**: GitOps with Argo CD → [PLAN.md](PLAN.md#module-8)

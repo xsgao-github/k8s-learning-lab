@@ -1,0 +1,11 @@
+Coffee platform release "{{ .Release.Name }}" is installed in namespace "{{ .Release.Namespace }}".
+
+Check the rollout:
+  kubectl get pods -n {{ .Release.Namespace }}
+
+Once every pod is Ready, the platform is reachable through the Ingress:
+  curl http://localhost/api/products
+  start http://localhost/
+
+The chart expects the "{{ .Values.postgres.existingSecret }}" Secret to exist in the
+namespace; the release does not create or delete it.

@@ -1,0 +1,24 @@
+{{- $ports := dict "order-service" .Values.orderService.port "frontend-web" .Values.frontend.port -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: coffee-platform
+  labels:
+    {{- include "coffee-platform.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    -{{ with .Values.ingress.host }}
+      host: {{ . | quote }}
+      {{- end }}
+      http:
+        paths:
+          {{- range .Values.ingress.paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ .service }}
+                port:
+                  number: {{ index $ports .service }}
+          {{- end }}

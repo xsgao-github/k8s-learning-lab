@@ -1,0 +1,6 @@
+apiVersion: v2
+name: coffee-platform
+description: Coffee platform - PostgreSQL, Kafka, the order/payment/print services, the frontend and the Ingress
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
