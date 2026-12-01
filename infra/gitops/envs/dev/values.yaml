@@ -1,0 +1,16 @@
+# Development environment. Argo CD tracks main, so every merge lands here.
+# Smaller than production to fit both environments on the lab cluster.
+
+ingress:
+  host: dev.coffee.local
+
+orderService:
+  autoscaling:
+    minReplicas: 1
+    maxReplicas: 2
+  # With one replica, minAvailable: 1 would block every voluntary disruption.
+  podDisruptionBudget:
+    minAvailable: 0
+
+frontend:
+  replicas: 1

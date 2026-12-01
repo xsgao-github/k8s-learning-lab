@@ -1,0 +1,15 @@
+# Production environment. Argo CD tracks the release branch, which a tag
+# trigger promotes from main. Only promoted commits reach this namespace.
+
+ingress:
+  # Scoped to localhost so an unmatched Host header cannot fall through to
+  # production (which would make a broken dev Ingress look healthy).
+  host: "localhost"
+
+orderService:
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 5
+
+frontend:
+  replicas: 2

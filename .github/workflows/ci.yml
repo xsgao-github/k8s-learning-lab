@@ -47,6 +47,11 @@ jobs:
         run: |
           helm lint infra/helm/coffee-platform
           helm template "$RELEASE" infra/helm/coffee-platform --namespace "$NAMESPACE" > /tmp/rendered.yaml
+          for env in dev prod; do
+            helm lint infra/helm/coffee-platform -f "infra/gitops/envs/$env/values.yaml"
+            helm template "$RELEASE" infra/helm/coffee-platform --namespace "$NAMESPACE" \
+              -f "infra/gitops/envs/$env/values.yaml" > "/tmp/rendered-$env.yaml"
+          done
 
       - name: Build images
         run: |

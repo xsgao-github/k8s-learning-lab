@@ -162,4 +162,4 @@ This project is organized as a series of modules. Module 0 sets up the cluster; 
 - [x] **Module 5**: Resilience & Autoscaling → [docs/module-05-resilience-autoscaling.md](docs/module-05-resilience-autoscaling.md)
 - [x] **Module 6**: Helm Packaging & Release Lifecycle → [docs/module-06-helm-release.md](docs/module-06-helm-release.md)
 - [x] **Module 7**: CI Pipeline (GitHub Actions) → [docs/module-07-ci-pipeline.md](docs/module-07-ci-pipeline.md)
-- [ ] **Module 8**: GitOps with Argo CD → [PLAN.md](PLAN.md#module-8)
+- [x] **Module 8**: GitOps with Argo CD → [docs/module-08-gitops-argocd.md](docs/module-08-gitops-argocd.md)

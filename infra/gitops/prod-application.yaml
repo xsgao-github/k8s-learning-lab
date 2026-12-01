@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: coffee-prod
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/xsgao-github/k8s-learning-lab.git
+      targetRevision: release
+      path: infra/helm/coffee-platform
+      helm:
+        valueFiles:
+          - $values/infra/gitops/envs/prod/values.yaml
+    - repoURL: https://github.com/xsgao-github/k8s-learning-lab.git
+      targetRevision: release
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: k8s-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

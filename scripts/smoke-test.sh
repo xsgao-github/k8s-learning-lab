@@ -3,13 +3,19 @@
 # Smoke-tests the coffee platform through the Ingress. CI runs this after the
 # Helm release is deployed; it can also run against the local kind cluster.
 #
-# Requires curl. BASE_URL defaults to http://localhost.
+# Requires curl. BASE_URL defaults to http://localhost. HOST_HEADER optionally
+# sets a Host header, for an environment whose Ingress uses a hostname.
 
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-120}"
 USER_ID="ci-$(date +%s)-${RANDOM}"
+
+CURL_HEADERS=()
+if [ -n "${HOST_HEADER:-}" ]; then
+    CURL_HEADERS=(-H "Host: $HOST_HEADER")
+fi
 
 # Prints the first value of a JSON string field, e.g. json_string id.
 json_string() {
@@ -21,7 +27,7 @@ json_string() {
 deadline=$((SECONDS + TIMEOUT_SECONDS))
 echo "Waiting for $BASE_URL/api/products ..."
 while :; do
-    if body=$(curl -fsS "$BASE_URL/api/products" 2>/dev/null); then
+    if body=$(curl -fsS "${CURL_HEADERS[@]}" "$BASE_URL/api/products" 2>/dev/null); then
         products=$(printf '%s' "$body" | grep -o '"id"' | wc -l | tr -d ' ')
         if [ "$products" -eq 5 ]; then
             break
@@ -35,11 +41,11 @@ while :; do
 done
 echo "PASS: platform reachable ($products products)"
 
-curl -fsS -X POST "$BASE_URL/api/carts/$USER_ID/items" \
+curl -fsS "${CURL_HEADERS[@]}" -X POST "$BASE_URL/api/carts/$USER_ID/items" \
     -H 'Content-Type: application/json' \
     -d '{"productId":1,"quantity":2}' >/dev/null
 
-order=$(curl -fsS -X POST "$BASE_URL/api/orders" \
+order=$(curl -fsS "${CURL_HEADERS[@]}" -X POST "$BASE_URL/api/orders" \
     -H 'Content-Type: application/json' \
     -d "{\"userId\":\"$USER_ID\"}")
 order_id=$(printf '%s' "$order" | json_string id)
@@ -52,7 +58,7 @@ echo "PASS: placed order $order_id"
 deadline=$((SECONDS + TIMEOUT_SECONDS))
 status=""
 while [ "$SECONDS" -lt "$deadline" ]; do
-    if body=$(curl -fsS "$BASE_URL/api/orders/$order_id" 2>/dev/null); then
+    if body=$(curl -fsS "${CURL_HEADERS[@]}" "$BASE_URL/api/orders/$order_id" 2>/dev/null); then
         status=$(printf '%s' "$body" | json_string status)
         if [ "$status" = "PRINTED" ]; then
             break

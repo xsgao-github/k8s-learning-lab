@@ -159,6 +159,8 @@ Execute this plan module-by-module. Paste the prompt for each milestone into Cla
 ## Module 8: GitOps with Argo CD
 **Goal:** Deploy the Helm chart from Git and let Argo CD continuously reconcile the cluster toward the repository.
 
+> **Implemented variant:** two Applications. `coffee-dev` tracks `main`; `coffee-prod` tracks the `release` branch, promoted by `v*` tags. See [docs/module-08-gitops-argocd.md](docs/module-08-gitops-argocd.md).
+
 ### Prompt to Use:
 > "Implement Module 8:
 > 1. Install Argo CD into the `argocd` namespace using the official stable manifest. Expose the UI with `kubectl port-forward` for the lab.
